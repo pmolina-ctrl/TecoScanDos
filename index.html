@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2c3e50">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TecoScanDos">
+<title>TecoScanDos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">TecoScan<span class="dos">Dos</span> <small id="hdrUser"></small></div>
+  <span id="netBadge" class="net"></span>
+  <button id="btnSettings" class="icon" title="Configuración" aria-label="Configuración">⚙</button>
+</header>
+
+<main>
+  <!-- ================= INICIO ================= -->
+  <section id="view-home" class="view">
+    <div id="installBanner" class="banner hidden"></div>
+    <div id="stockCard" class="card"></div>
+
+    <button id="btnNewDoc" class="btn primary big block">+ Nuevo documento</button>
+
+    <h2 class="sec">Documentos</h2>
+    <div id="docList"></div>
+
+    <div class="row gap">
+      <button id="btnInv" class="btn grow">📊 Inventario</button>
+      <button id="btnSend" class="btn grow">📤 Enviar</button>
+    </div>
+    <div class="row">
+      <button id="btnReset" class="btn ghost danger block">Nuevo inventario (borrar todo)</button>
+    </div>
+  </section>
+
+  <!-- ================= DOCUMENTO ================= -->
+  <section id="view-doc" class="view hidden">
+    <div class="subbar">
+      <button class="back" data-back>‹</button>
+      <h2 id="docTitle"></h2>
+      <button id="btnDocMenu" class="icon dark" aria-label="Opciones">⋯</button>
+    </div>
+
+    <div class="camwrap">
+      <video id="video" playsinline muted autoplay></video>
+      <div id="camOff" class="camoff">Cámara apagada</div>
+      <div class="aim"></div>
+    </div>
+
+    <div class="row gap">
+      <button id="btnCam" class="btn primary grow">📷 Escanear</button>
+      <button id="btnTorch" class="btn hidden" title="Linterna">🔦</button>
+      <button id="btnNN" class="btn warn" title="Rollo sin etiqueta">NN</button>
+    </div>
+
+    <div id="feedback" class="feedback hidden"></div>
+
+    <form id="manualForm" class="row gap" autocomplete="off">
+      <input id="manualInput" class="grow" type="text" placeholder="Unidad a mano (ej: CR00065369)"
+             autocapitalize="characters" autocorrect="off" spellcheck="false">
+      <button class="btn" type="submit">Agregar</button>
+    </form>
+
+    <div id="docStats" class="stats"></div>
+    <ul id="readList" class="list"></ul>
+  </section>
+
+  <!-- ================= INVENTARIO ================= -->
+  <section id="view-inv" class="view hidden">
+    <div class="subbar">
+      <button class="back" data-back>‹</button>
+      <h2>Inventario</h2>
+      <span></span>
+    </div>
+    <div id="invSummary"></div>
+    <div class="tabs" id="invTabs">
+      <button data-tab="falt" class="on">Faltantes</button>
+      <button data-tab="sob">No en stock</button>
+      <button data-tab="enc">Encontrados</button>
+    </div>
+    <div class="row gap">
+      <select id="invDep"></select>
+      <input id="invFilter" class="grow" type="search" placeholder="Buscar unidad o crudo">
+    </div>
+    <ul id="invList" class="list"></ul>
+  </section>
+
+  <!-- ================= ENVIAR ================= -->
+  <section id="view-send" class="view hidden">
+    <div class="subbar">
+      <button class="back" data-back>‹</button>
+      <h2>Enviar</h2>
+      <span></span>
+    </div>
+    <p class="hint">Elegí los documentos. Se genera <b>un solo archivo</b> para mandar por WhatsApp o mail. Los documentos <b>no se borran</b> al enviarlos: quedan marcados como enviados.</p>
+    <div class="row gap">
+      <button id="selAll" class="btn small">Todos</button>
+      <button id="selPend" class="btn small">Solo pendientes</button>
+      <button id="selNone" class="btn small">Ninguno</button>
+    </div>
+    <ul id="sendList" class="list checks"></ul>
+    <label class="chk" id="chkFaltWrap"><input type="checkbox" id="chkFalt"> Incluir faltantes del stock cargado</label>
+    <button id="btnShare" class="btn primary big block">📤 Compartir (WhatsApp / Mail)</button>
+    <button id="btnDownload" class="btn block">⬇ Descargar archivo</button>
+  </section>
+</main>
+
+<footer>TecoScanDos · Gestión de stock textil · <span id="ver"></span></footer>
+
+<div id="modalRoot"></div>
+<div id="toast" class="toast hidden"></div>
+<input type="file" id="fileStock" accept=".csv,.txt,text/csv,text/plain" class="hidden">
+
+<script src="lib/zxing.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
