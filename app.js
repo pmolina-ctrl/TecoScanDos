@@ -2,7 +2,7 @@
    Datos guardados en el dispositivo (IndexedDB). No necesita internet salvo para instalar/actualizar. */
 'use strict';
 
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 
 /* ====================== Almacenamiento (IndexedDB) ====================== */
 const DB = (() => {
@@ -120,6 +120,8 @@ function modal({ title = '', html = '', buttons = [{ label: 'Aceptar', value: tr
     const close = (val) => { back.remove(); resolve({ value: val, el: back }); };
     back.addEventListener('click', e => {
       if (e.target === back) { close(dismissValue); return; }
+      const dv = e.target.closest('[data-val]');
+      if (dv) { back.remove(); resolve({ value: dv.dataset.val, el: back, vals: {} }); return; }
       const b = e.target.closest('button[data-i]');
       if (b) {
         const btn = buttons[+b.dataset.i];
@@ -298,10 +300,62 @@ async function newDoc() {
 }
 
 let busy = false; // evita procesar lecturas mientras hay un diálogo abierto
+
+/* QR con campos separados por ^ (ej: FLEGUIZAMON8418^TC-6025^BULL BLANCO...^11832^^CR00066301^):
+   la unidad es el último campo con formato de unidad (o el que esté en el stock). */
+function parseCode(raw) {
+  const txt = String(raw || '');
+  if (txt.indexOf('^') < 0) return { u: norm(txt), crudo: '' };
+  const f = txt.split('^').map(norm).filter(Boolean);
+  let u = '';
+  for (let i = f.length - 1; i >= 0 && !u; i--) if (stockItem(f[i])) u = f[i];
+  for (let i = f.length - 1; i >= 0 && !u; i--) if (/^[A-Z]{2}\d{6,}$/.test(f[i])) u = f[i];
+  if (!u) u = f[f.length - 1] || '';
+  const crudo = f.find(x => /^[A-Z]{2}-\d+$/.test(x)) || '';
+  return { u, crudo };
+}
+
+/* Búsqueda parcial en el stock: "66458" -> CR00066458, XX66458, 66458_02 ... */
+const MAX_MATCH = 30;
+function stockMatches(q) {
+  const out = [];
+  if (!S.stock || q.length < 3) return out;
+  for (const k in S.stock.items) {
+    if (k.indexOf(q) >= 0) { out.push(S.stock.items[k]); if (out.length >= MAX_MATCH) break; }
+  }
+  return out.sort((a, b) => a.u.localeCompare(b.u));
+}
+
 async function processCode(raw, origen) {
-  const u = norm(raw);
   const d = curDoc();
-  if (!u || !d || busy) return;
+  if (!d || busy) return;
+  const p = parseCode(raw);
+  let u = p.u;
+  if (!u) return;
+  let obs = '';
+  // Carga manual que no coincide exacto: ofrecer las unidades del stock que contienen lo escrito
+  if (origen === 'MANUAL' && S.stock && !stockItem(u)) {
+    const m = stockMatches(u);
+    if (m.length) {
+      busy = true;
+      const idx = readIndex();
+      const r = await modal({
+        title: `Coincidencias para "${u}"`,
+        html: `<p class="muted">Tocá la unidad correcta:</p>
+          <ul class="list pick">${m.map(it => `<li class="ok" data-val="${esc(it.u)}"><div class="main"><div class="u">${esc(it.u)}</div>
+            <div class="d">${esc([it.crudo, it.desc, it.dep, it.lote ? 'Lote ' + it.lote : ''].filter(Boolean).join(' · '))}${idx.has(it.u) ? ' · <b>ya registrada</b>' : ''}</div></div>
+            <span class="m">${it.metros ? esc(it.metros) + ' m' : ''}</span></li>`).join('')}</ul>
+          ${m.length >= MAX_MATCH ? `<p class="muted">Se muestran las primeras ${MAX_MATCH}. Escribí más dígitos para achicar la lista.</p>` : ''}
+          <p class="muted">Si no es ninguna, se registra "${esc(u)}" tal cual, marcada <b>A REVISAR</b>.</p>`,
+        buttons: [{ label: 'Cancelar', value: null }, { label: `Ninguna: registrar "${u}"`, value: '__raw__', cls: 'warn' }],
+        dismissValue: null
+      });
+      busy = false;
+      if (!r.value) return;
+      if (r.value === '__raw__') obs = 'A REVISAR';
+      else u = r.value;
+    }
+  }
   const prev = findPrev(u);
   if (prev) {
     busy = true;
@@ -318,7 +372,9 @@ async function processCode(raw, origen) {
     busy = false;
     if (!r.value) { showFeedback('neutral', u, 'No se registró (ya estaba).'); return; }
   }
-  const l = { id: uid(), unidad: u, origen, ts: Date.now(), crudo: '', metros: '', obs: prev ? 'REPETIDA' : '' };
+  const l = { id: uid(), unidad: u, origen, ts: Date.now(),
+    crudo: (!stockItem(u) && p.crudo) ? p.crudo : '', metros: '',
+    obs: [obs, prev ? 'REPETIDA' : ''].filter(Boolean).join(' ') };
   d.lecturas.push(l);
   touchDoc(d);
   await saveDocs();

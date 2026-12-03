@@ -122,3 +122,6 @@ select{ width:auto; }
 
 .toast{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 24px); transform:translateX(-50%); background:#333; color:#fff;
   padding:10px 16px; border-radius:20px; z-index:60; font-size:.92em; max-width:90%; text-align:center; }
+
+.list.pick li{ cursor:pointer; }
+.list.pick li:active{ background:#eef6ff; }
